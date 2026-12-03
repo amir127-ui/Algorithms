@@ -51,5 +51,5 @@ for row in A:
     print(row)
 
 print("Determinant:", calDet(A))
-    
-     
+
+#complexibility: T(n) = nT(n-1) + n^3  --> T(n) = O(n!)
