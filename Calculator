@@ -1,0 +1,247 @@
+def precedence(opt):
+    
+    if (opt == '#'): return 4
+    elif (opt == '^'): return 3
+    elif (opt == '*' or opt == '/'): return 2
+    elif (opt == '+' or opt == '-'): return 1
+    return 0
+
+def pop(top, current):
+    
+    if (top == '('): return False
+    
+    if (precedence(top) > precedence(current)): return True 
+    if ((precedence(top) == precedence(current)) and (current not in "^#")): return True
+    
+    return False
+
+def tokenize(expression):
+    tokens = []
+    i = 0
+    
+    while i < len(expression):
+        if (expression[i].isspace()): 
+            i += 1
+            continue
+        
+        if (expression[i].isalnum()):
+            token = expression[i]
+            
+            if (expression[i].isdigit()):
+                while (i + 1 < len(expression) and expression[i + 1].isdigit()):
+                    i += 1
+                    token += expression[i]
+                    
+            tokens.append(token)
+
+        elif (expression[i] in "+-*/^()#"):
+            tokens.append(expression[i])
+                
+        else:
+            raise ValueError("Invalid character!")
+        i += 1
+        
+    return tokens
+
+
+def infixtopostfix(expression):
+    
+    tokens = tokenize(expression)
+    
+    stack = []
+    output = []
+    expect_operand = True
+    
+    for token in tokens:
+        
+        if token.isalnum():
+            if not expect_operand:
+                raise ValueError("Missing operator")
+
+            output.append(token)
+            expect_operand = False
+            
+        elif token == '(':
+            if not expect_operand:
+                raise ValueError("Missing operator")
+            
+            stack.append(token)
+            
+        elif token == ')':
+            if expect_operand:
+                raise ValueError("Invalid expression") 
+            while stack and stack[-1] != '(':
+                output.append(stack.pop())
+                
+            if not stack:
+                raise ValueError("Unmatched paranthesis")
+            
+            stack.pop()
+            expect_operand = False
+            
+        elif token == '#':
+            if not expect_operand:
+                raise ValueError("Invalid operator")  
+            
+            stack.append(token)
+            
+        else:
+            if expect_operand:
+                raise ValueError("Missing operand")
+            
+            while stack and pop(stack[-1], token):
+                output.append(stack.pop())
+                
+            stack.append(token)
+            expect_operand = True
+    
+    if expect_operand and tokens:
+        raise ValueError("Incomplete expression")
+    
+    while stack:
+        
+        if stack[-1] == '(':
+            raise ValueError("Unmatched paranthesis")
+        
+        output.append(stack.pop())
+        
+    return ' '.join(output)
+    
+    
+def infix_to_prefix(expression):
+
+    tokens = tokenize(expression)
+    tokens.reverse()
+
+    for i in range(len(tokens)):
+        if tokens[i] == '(':
+            tokens[i] = ')'
+        elif tokens[i] == ')':
+            tokens[i] = '('
+
+    stack = []
+    output = []
+
+    for token in tokens:
+
+        if token.isalnum():
+            output.append(token)
+
+        elif token == '(':
+            stack.append(token)
+
+        elif token == ')':
+
+            while stack and stack[-1] != '(':
+                output.append(stack.pop())
+
+            if not stack:
+                raise ValueError("Unmatched parenthesis")
+
+            stack.pop()
+
+        else:
+
+            while stack and stack[-1] != '(':
+
+                top = precedence(stack[-1])
+                current = precedence(token)
+
+                if top > current or (
+                    top == current and token in '^#'
+                ):
+                    output.append(stack.pop())
+                else:
+                    break
+
+            stack.append(token)
+
+    while stack:
+
+        if stack[-1] == '(':
+            raise ValueError("Unmatched parenthesis")
+
+        output.append(stack.pop())
+
+    output.reverse()
+
+    return ' '.join(output)
+    
+    
+def evaluate_postfix(expression):
+
+    tokens = expression.split()
+    stack = []
+
+    for token in tokens:
+
+        if token.isdigit():
+            stack.append(int(token))
+
+        elif token == '#':
+
+            if len(stack) < 1:
+                raise ValueError("Missing operand")
+
+            a = stack.pop()
+            stack.append(-a)
+
+        elif token in '+-*/^':
+
+            if len(stack) < 2:
+                raise ValueError("Missing operand")
+
+            b = stack.pop()
+            a = stack.pop()
+
+            if token == '+':
+                result = a + b
+
+            elif token == '-':
+                result = a - b
+
+            elif token == '*':
+                result = a * b
+
+            elif token == '/':
+
+                if b == 0:
+                    raise ValueError("Division by zero")
+
+                result = a / b
+
+            elif token == '^':
+                result = a ** b
+
+            stack.append(result)
+
+        else:
+            raise ValueError("Invalid token")
+
+    if len(stack) != 1:
+        raise ValueError("Invalid expression")
+
+    return stack.pop()
+
+
+expression = input("Enter expression: ")
+
+try:
+    postfix = infixtopostfix(expression)
+
+    print("Postfix:", postfix)
+
+    tokens = tokenize(expression)
+
+    if all(token.isdigit() or token in "+-*/^()#" 
+           for token in tokens):
+
+        result = evaluate_postfix(postfix)
+        print("Result:", result)
+
+    else:
+        prefix = infix_to_prefix(expression)
+        print("Prefix:", prefix)
+
+except ValueError as e:
+    print("Error:", e)
